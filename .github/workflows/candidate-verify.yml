@@ -1,0 +1,44 @@
+name: Verify Topic Kichi CI code
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: topic-kichi-candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  candidate:
+    name: candidate-ci-code
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Require a same-repository review branch
+        shell: bash
+        env:
+          EVENT_REPOSITORY: ${{ github.repository }}
+          PR_SOURCE_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          test "$EVENT_REPOSITORY" = 'minna-antenna/minna-antenna'
+          test "$PR_SOURCE_REPOSITORY" = "$EVENT_REPOSITORY"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Verify the Sandbox-tested validator and regressions
+        shell: bash
+        run: |
+          sha256sum --check --strict <<'SHA256'
+          8b720c847ec03306ae4cd076d025360c32bbaf0559e7d6e875cb841ec6ee3784  ci/candidate_ci.py
+          c838325e2ead44bc1cde23ced254992e435945182108dc547671e1bd0a6049a1  ci/candidate_files.py
+          a6d4cd62bae7d33a01b6c64457f9c0d2195f288ddfff7c55d55ccb1c3e5da8c1  ci/test_candidate_ci.py
+          SHA256
+      - name: Run the required regressions against synthetic data
+        run: python -m ci.run_candidate_code_tests --expected-commit "$GITHUB_SHA"
