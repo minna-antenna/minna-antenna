@@ -1,0 +1,47 @@
+name: Verify closed Topic Kichi release
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Verify the closed release
+        type: choice
+        required: true
+        default: verify-closed
+        options:
+          - verify-closed
+
+permissions: {}
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  verify_closed:
+    if: >-
+      github.repository == 'minna-antenna/minna-antenna' &&
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      github.run_attempt == '1' && inputs.mode == 'verify-closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      deployment: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Read the pinned input from the private Sandbox
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.TOPIC_KICHI_SANDBOX_READ_TOKEN }}
+          TOPIC_KICHI_BUNDLE_COMMIT: ${{ vars.TOPIC_KICHI_BUNDLE_COMMIT }}
+          TOPIC_KICHI_BUNDLE_SHA256: ${{ vars.TOPIC_KICHI_BUNDLE_SHA256 }}
+        run: bash ci/fetch_release_inputs.sh
+      - name: Confirm both deployment phases refuse the closed candidate
+        env:
+          TOPIC_KICHI_VERIFIER_SHA256: ${{ vars.TOPIC_KICHI_VERIFIER_SHA256 }}
+          TOPIC_KICHI_TRUST_POLICY_SHA256: ${{ vars.TOPIC_KICHI_TRUST_POLICY_SHA256 }}
+        run: python ci/verify_closed_release.py
