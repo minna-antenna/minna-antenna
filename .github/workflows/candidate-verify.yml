@@ -42,3 +42,5 @@ jobs:
           SHA256
       - name: Run the required regressions against synthetic data
         run: python -m ci.run_candidate_code_tests --expected-commit "$GITHUB_SHA"
+      - name: Test manual Ruleset bypass review gate
+        run: python -m unittest -v ci.test_manual_ruleset_review
