@@ -17,14 +17,23 @@ from release_guard import (
 
 def pack(source, files, destination):
     verify_tree(source, files)
+    directories = {'.'}
+    for name in files:
+        parts = name.split('/')
+        directories.update('./' + '/'.join(parts[:i]) for i in range(1, len(parts)))
     with destination.open('xb') as output:
         with tarfile.open(fileobj=output, mode='w', format=tarfile.USTAR_FORMAT) as archive:
+            for name in sorted(directories):
+                member = tarfile.TarInfo('./' if name == '.' else name + '/')
+                member.type = tarfile.DIRTYPE
+                member.mode = 0o755
+                archive.addfile(member)
             for name, item in sorted(files.items()):
                 # Check the bytes again after checking the whole staged tree.
                 with (source / name).open('rb') as stream:
                     data = stream.read(item['bytes'] + 1)
                 verify_content(name, data, item)
-                member = tarfile.TarInfo(name)
+                member = tarfile.TarInfo('./' + name)
                 member.mode = 0o644
                 member.size = len(data)
                 # TarInfo uses zero for time and IDs and empty owner/group names.
