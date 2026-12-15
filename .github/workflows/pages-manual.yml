@@ -26,6 +26,10 @@ on:
         description: Type PUBLISH topic-kichi.com followed by a space and the full commit SHA
         required: false
         type: string
+      ruleset_bypass_confirmation:
+        description: After personally checking Ruleset 29392466 has no bypass actors, type CONFIRM NO BYPASS ACTORS 29392466 followed by the full approved commit SHA
+        required: false
+        type: string
 
 permissions: {}
 concurrency:
@@ -109,6 +113,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           AUTHORIZED_COMMIT: ${{ vars.TOPIC_KICHI_APPROVED_MAIN_SHA }}
+          RULESET_BYPASS_CONFIRMATION: ${{ inputs.ruleset_bypass_confirmation }}
           VERIFIED_RECOVERY_SHA256: ${{ vars.TOPIC_KICHI_VERIFIED_RECOVERY_SHA256 }}
           APPROVED_RECOVERY_RISK_BINDING_SHA256: ${{ vars.TOPIC_KICHI_APPROVED_RECOVERY_RISK_BINDING_SHA256 }}
           TOPIC_KICHI_RELEASE_INPUT_DIR: ${{ runner.temp }}/topic-kichi-release/inputs
@@ -162,6 +167,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           AUTHORIZED_COMMIT: ${{ vars.TOPIC_KICHI_APPROVED_MAIN_SHA }}
+          RULESET_BYPASS_CONFIRMATION: ${{ inputs.ruleset_bypass_confirmation }}
           VERIFIED_RECOVERY_SHA256: ${{ vars.TOPIC_KICHI_VERIFIED_RECOVERY_SHA256 }}
           APPROVED_RECOVERY_RISK_BINDING_SHA256: ${{ vars.TOPIC_KICHI_APPROVED_RECOVERY_RISK_BINDING_SHA256 }}
           TOPIC_KICHI_RELEASE_INPUT_DIR: ${{ runner.temp }}/topic-kichi-release/inputs
