@@ -93,12 +93,22 @@ def verify_context(env, checkout_sha, current_main):
     require(approved == current_main, 'main moved or could not be verified')
 
 
-def verify_main_ruleset(ruleset):
+def verify_main_ruleset(ruleset, env):
     require(ruleset.get('id') == MAIN_RULESET_ID and ruleset.get('name') == 'protect-main-solo'
             and ruleset.get('enforcement') == 'active' and ruleset.get('target') == 'branch'
-            and ruleset.get('bypass_actors') == []
             and ruleset.get('conditions', {}).get('ref_name') == {'include': [MAIN], 'exclude': []},
-            'main requires the active reviewed ruleset without bypass actors')
+            'main requires the active reviewed ruleset')
+    # GitHub withholds bypass_actors from the read-only workflow token. A missing
+    # field is NOT treated as an empty list. The repository owner must inspect
+    # Settings > Rules > Rulesets and explicitly attest to no bypass actors.
+    require(env.get('GITHUB_ACTOR') == 'minna-antenna'
+            and env.get('RULESET_BYPASS_CONFIRMATION')
+            == f'CONFIRM NO BYPASS ACTORS {MAIN_RULESET_ID} {env.get("APPROVED_COMMIT")}',
+            'main bypass actors require an explicit owner review of the GitHub ruleset')
+    # If the API does return bypass actors, a nonempty or malformed value fails.
+    if 'bypass_actors' in ruleset:
+        require(ruleset['bypass_actors'] == [],
+                'main ruleset reports bypass actors or an invalid bypass list')
 
 
 def verify_main_branch(branch, rules):
@@ -416,7 +426,7 @@ def run():
     if not args.candidate_only:
         require(all((args.preflight, args.checkout_sha, args.recovery_record, args.restore_proof)),
                 'the deploy preflight requires checkout, GitHub and recovery evidence')
-        verify_main_ruleset(read_json(args.preflight / 'main-ruleset.json'))
+        verify_main_ruleset(read_json(args.preflight / 'main-ruleset.json'), os.environ)
         main_sha = verify_main_branch(read_json(args.preflight / 'main.json'),
                                       read_json(args.preflight / 'main-rules.json'))
         verify_context(os.environ, args.checkout_sha, main_sha)
